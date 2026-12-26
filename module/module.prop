@@ -1,0 +1,6 @@
+id=dock_library_button
+name=DockUI: кнопка «Библиотека» -> своё приложение
+version=v1
+versionCode=1
+author=quest3-ui
+description=Переназначает кнопку «Библиотека» в доке DockUI на любое приложение (по умолчанию Браузер). Через frida-inject, без Zygisk. Приложение задаётся в target.conf.

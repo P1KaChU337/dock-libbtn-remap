@@ -1,0 +1,25 @@
+Java.perform(function(){
+  var L=Java.use('android.util.Log'), CN=Java.use('android.content.ComponentName'), n=0;
+  var AT=Java.use('android.app.ActivityThread'), SG=Java.use('android.provider.Settings$Global');
+  var DEF='@DEFAULT@';
+  function target(){                       // читаем цель в момент нажатия: settings global dockbtn_target
+    var v=null; try{ v=SG.getString(AT.currentApplication().getContentResolver(),'dockbtn_target'); }catch(e){}
+    if(v===null || v==='') v=DEF; v=String(v).trim();
+    if(v==='off' || v==='') return null;
+    if(v.indexOf('/')>0){ var p=v.split('/'); var cls=p[1].charAt(0)==='.'? p[0]+p[1] : p[1]; return CN.$new(p[0],cls); }
+    try{ var li=AT.currentApplication().getPackageManager().getLaunchIntentForPackage(v); if(li!==null) return li.getComponent(); }catch(e){}
+    return null; }
+  function fix(it,where){ try{ var c=it.getComponent(); if(c===null) return;
+      if(c.getPackageName()==='com.oculus.systemux' && c.getClassName()==='com.oculus.panelapp.library.LibraryActivity'){
+        var t=target(); if(t===null) return;
+        try{ var pm=AT.currentApplication().getPackageManager(), ii=Java.use('android.content.Intent').$new(); ii.setComponent(t);
+          if(pm.resolveActivity(ii,0)===null){ if(n++<50) L.i('dockbtn','target not found, keep library: '+t.flattenToShortString()); return; } }catch(e){}
+        it.setComponent(t); if(n++<50) L.i('dockbtn','library -> '+t.flattenToShortString()+' ('+where+')'); } }catch(e){ L.i('dockbtn','err '+e); } }
+  var I=Java.use('android.content.Intent'); var w=I.writeToParcel;
+  w.implementation=function(p,f){ fix(this,'parcel'); return w.call(this,p,f); };
+  Java.use('android.app.Instrumentation').execStartActivity.overloads.forEach(function(o){
+    o.implementation=function(){ var a=[].slice.call(arguments);
+      for(var i=0;i<a.length;i++){ try{ if(a[i]&&a[i].$className==='android.content.Intent') fix(a[i],'inst'); }catch(e){} }
+      return o.apply(this,a); }; });
+  L.i('dockbtn','armed, default='+DEF);
+});

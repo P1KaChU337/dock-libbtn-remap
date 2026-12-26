@@ -1,0 +1,24 @@
+#!/system/bin/sh
+# dockbtn — куда ведёт кнопка «Библиотека» в доке DockUI. Запускать от root.
+#   dockbtn <пакет>            открыть приложение (активити найдётся сама)
+#   dockbtn <пакет>/<активити> точно указать активити
+#   dockbtn off                кнопка снова открывает библиотеку
+#   dockbtn status             что сейчас назначено, работает ли хук
+#   dockbtn list               список установленных приложений (не системных)
+MODDIR=/data/adb/modules/dock_library_button
+case "$1" in
+  ""|-h|help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  off) settings put global dockbtn_target off; echo "Кнопка «Библиотека» снова открывает библиотеку." ;;
+  status)
+    echo "Цель: $(settings get global dockbtn_target)"
+    [ -f $MODDIR/disable ] && echo "Модуль: ВЫКЛЮЧЕН (файл disable)" || echo "Модуль: включён"
+    tail -3 $MODDIR/log.txt 2>/dev/null ;;
+  list) pm list packages -3 | sed 's/package://' | sort ;;
+  */*) settings put global dockbtn_target "$1"; echo "Готово: кнопка открывает $1" ;;
+  *)
+    pm path "$1" >/dev/null 2>&1 || { echo "Нет такого пакета: $1  (смотри: dockbtn list)"; exit 1; }
+    A=$(cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$1" 2>/dev/null | tail -1)
+    case "$A" in */*) ;; *) A=$(cmd package resolve-activity --brief "$1" 2>/dev/null | tail -1) ;; esac
+    case "$A" in *vrresolver*|*ResolverActivity*) A="$1" ;; */*) ;; *) A="$1" ;; esac
+    settings put global dockbtn_target "$A"; echo "Готово: кнопка открывает $A" ;;
+esac
